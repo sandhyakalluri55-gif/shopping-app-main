@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Results - Customer Segmentation</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #f4f7fe;
+            --header-bg: #111827;
+            --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --text-main: #1f2937;
+            --text-mute: #6b7280;
+            --border-color: #e5e7eb;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+        }
+
+        /* --- Header Section --- */
+        header {
+            background-color: var(--header-bg);
+            color: white;
+            text-align: center;
+            padding: 25px 0;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        header p {
+            margin: 8px 0 0 0;
+            font-size: 14px;
+            color: #9ca3af;
+            letter-spacing: 0.5px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* --- Action Cards Row --- */
+        .top-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .action-card {
+            flex: 1;
+            min-width: 180px;
+            padding: 15px 20px;
+            border-radius: 12px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--card-shadow);
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+            border: none;
+            text-decoration: none;
+        }
+
+        .action-card:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        .action-card:active { transform: translateY(0); }
+
+        .card-info { display: flex; flex-direction: column; text-align: left; }
+        .card-val { font-size: 20px; font-weight: 700; }
+        .card-lbl { font-size: 11px; text-transform: uppercase; font-weight: 600; opacity: 0.9; margin-top: 2px; }
+        .card-icon { font-size: 22px; margin-left: auto; }
+
+        .card-back { background-color: #2d3748; }
+        .card-refresh { background-color: #3182ce; }
+        .card-test { background-color: #38a169; }
+        .card-purple { background-color: #9f7aea; }
+        .card-orange { background-color: #ed8936; }
+        .card-pink { background-color: #d53f8c; }
+        .card-teal { background-color: #38b2ac; }
+
+        /* --- Main Content Layout --- */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .card-box {
+            background-color: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        .box-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        /* --- Prediction Form --- */
+        .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .input-grp label { display: block; font-size: 13px; font-weight: 600; color: var(--text-mute); margin-bottom: 8px; }
+        .input-grp input, .input-grp select {
+            width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; outline: none; font-size: 14px; box-sizing: border-box;
+        }
+
+        .btn-predict {
+            width: 100%; padding: 14px; border-radius: 12px; border: none; font-weight: 700; color: white; cursor: pointer;
+            background: linear-gradient(to right, #667eea, #764ba2); display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+
+        /* --- Prediction Result --- */
+        .res-container {
+            border: 2px solid #fff5f7; background-color: rgba(213, 63, 140, 0.02); border-radius: 12px; padding: 25px; text-align: center; margin-bottom: 15px;
+        }
+
+        .res-box { display: flex; align-items: center; gap: 20px; justify-content: center; }
+        .res-avatar { width: 60px; height: 60px; border-radius: 50%; background-color: #fed7e2; color: #d53f8c; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+        .res-details { text-align: left; }
+        .res-details .label { color: #d53f8c; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+        .res-details .value { font-size: 22px; font-weight: 800; color: #d53f8c; }
+        .res-details .meta { color: var(--text-mute); font-size: 12px; margin-top: 5px; }
+
+        .accuracy-pill {
+            background-color: #f0fff4; border: 1px solid #c6f6d5; padding: 12px 20px; border-radius: 10px; display: flex; align-items: center; gap: 15px; justify-content: flex-start;
+        }
+        .pill-icon { width: 32px; height: 32px; border-radius: 8px; background-color: #38a1691a; color: #38a169; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+
+        /* --- Cluster Section --- */
+        .donut-container { display: flex; align-items: center; gap: 30px; justify-content: center; min-height: 250px; }
+        .legend { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+        .legend-item { display: flex; align-items: center; justify-content: space-between; min-width: 250px; background: #f9fafb; padding: 8px 12px; border-radius: 8px; border: 1px solid #f3f4f6; }
+        .leg-left { display: flex; align-items: center; gap: 10px; }
+        .leg-box { width: 24px; height: 24px; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: white; font-size: 12px; font-weight: 700; }
+        .leg-name { font-size: 13px; font-weight: 600; color: #4b5563; }
+        .leg-perc { font-size: 13px; font-weight: 700; color: #374151; }
+
+        /* --- Table Section --- */
+        .summary-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .summary-table th { text-align: left; color: var(--text-mute); font-weight: 600; padding: 12px 10px; border-bottom: 2px solid #f3f4f6; }
+        .summary-table td { padding: 15px 10px; border-bottom: 1px solid #f9fafb; vertical-align: middle; }
+        .badge { width: 22px; height: 22px; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 11px; }
+
+        /* --- Footer --- */
+        .footer-status {
+            background-color: white; border-radius: 50px; padding: 12px 30px; margin-top: 10px; box-shadow: var(--card-shadow); display: flex; justify-content: space-between; align-items: center;
+        }
+        .status-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #4b5563; }
+        .status-icon { width: 28px; height: 28px; border-radius: 50%; background-color: #ebf4ff; color: #3182ce; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+
+        /* --- Sync Animation --- */
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .sync-active { animation: rotate 1s linear infinite; }
+
+        /* Toast */
+        .toast {
+            position: fixed; top: 20px; right: 20px; padding: 15px 25px; border-radius: 8px; color: white; background: #38a169; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); 
+            z-index: 100; transform: translateX(150%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); font-weight: 600; display: flex; align-items: center; gap: 10px;
+        }
+        .toast.show { transform: translateX(0); }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>🤖 ML Results - Customer Segmentation</h1>
+        <p>K-Means Clustering & KNN Prediction Results</p>
+    </header>
+
+    <div class="container">
+        <!-- Dashboard Top row -->
+        <div class="top-row">
+            <button class="action-card card-back" onclick="location.href='menu.html'">
+                <div class="card-info"><span class="card-val">Back</span><span class="card-lbl">To Menu</span></div>
+                <span class="card-icon">⬅</span>
+            </button>
+            <button class="action-card card-refresh" onclick="refreshDashboard()">
+                <div class="card-info"><span class="card-val">Refresh</span><span class="card-lbl">Results</span></div>
+                <span class="card-icon" id="sync-icon">🔄</span>
+            </button>
+            <button class="action-card card-test" onclick="testConnection()">
+                <div class="card-info"><span class="card-val">Test</span><span class="card-lbl">Connection</span></div>
+                <span class="card-icon">🧪</span>
+            </button>
+            <div class="action-card card-purple">
+                <div class="card-info"><span class="card-val" id="stat-samples">20</span><span class="card-lbl">Total Samples</span></div>
+                <span class="card-icon">📊</span>
+            </div>
+            <div class="action-card card-orange">
+                <div class="card-info"><span class="card-val" id="stat-clusters">3</span><span class="card-lbl">Clusters Created</span></div>
+                <span class="card-icon">🎯</span>
+            </div>
+            <div class="action-card card-pink">
+                <div class="card-info"><span class="card-lbl">Predicted Segment</span><span class="card-val" id="stat-segment" style="font-size: 14px;">Senior Low-Spenders</span></div>
+                <span class="card-icon">👥</span>
+            </div>
+            <div class="action-card card-teal">
+                <div class="card-info"><span class="card-val" id="stat-accuracy">95%</span><span class="card-lbl">Model Accuracy</span></div>
+                <span class="card-icon">📈</span>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <!-- Left: Predict Form -->
+            <div class="card-box">
+                <div class="box-title">🎯 Predict New Customer Segment</div>
+                <div class="form-row">
+                    <div class="input-grp">
+                        <label>Age</label>
+                        <input type="number" id="input-age" value="30">
+                    </div>
+                    <div class="input-grp">
+                        <label>Gender</label>
+                        <select id="input-gender">
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+                    <div class="input-grp">
+                        <label>City</label>
+                        <select id="input-city">
+                            <option value="Delhi">Delhi</option>
+                            <option value="Mumbai">Mumbai</option>
+                            <option value="Bangalore">Bangalore</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn-predict" onclick="predictSegment()">
+                    <span>🚀 Predict Customer Segment</span>
+                </button>
+            </div>
+
+            <!-- Right: Prediction Result -->
+            <div class="card-box">
+                <div class="box-title">🎯 Prediction Result</div>
+                <div class="res-container">
+                    <div class="res-box">
+                        <div class="res-avatar">👥</div>
+                        <div class="res-details">
+                            <div class="label">Predicted Customer Segment</div>
+                            <div class="value" id="res-segment">Senior Low-Spenders</div>
+                            <div class="meta" id="res-meta">For Age: 30, Gender: Male, City: Delhi</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="accuracy-pill">
+                    <div class="pill-icon">📈</div>
+                    <div>
+                        <div style="font-size: 11px; color: #38a169; font-weight: 700; text-transform: uppercase;">Model Accuracy</div>
+                        <div style="font-size: 18px; font-weight: 800; color: #38a169;">95%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <!-- Left: Cluster Distribution -->
+            <div class="card-box">
+                <div class="box-title">📊 Cluster Distribution</div>
+                <div class="donut-container">
+                    <div style="width: 200px; height: 200px;">
+                        <canvas id="clusterChart"></canvas>
+                    </div>
+                    <ul class="legend" id="chart-legend">
+                        <!-- Legend loaded dynamically -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Right: Cluster Summary -->
+            <div class="card-box">
+                <div class="box-title">📋 Cluster Summary</div>
+                <table class="summary-table">
+                    <thead>
+                        <tr>
+                            <th>Cluster</th>
+                            <th>Segment Name</th>
+                            <th>Description</th>
+                            <th>Count</th>
+                            <th>Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summary-body">
+                        <!-- Loaded dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer-status">
+            <div class="status-item">
+                <div class="status-icon" style="background:#ebf4ff; color:#3182ce;">👥</div>
+                <div><span style="font-weight: 700;">20</span><br><span style="font-size:9px; color:#6b7280; text-transform:uppercase;">Total Customers</span></div>
+            </div>
+            <div class="status-item">
+                <div class="status-icon" style="background:#f0fff4; color:#38a169;">📈</div>
+                <div><span style="font-weight: 700;">3</span><br><span style="font-size:9px; color:#6b7280; text-transform:uppercase;">Total Clusters</span></div>
+            </div>
+            <div class="status-item">
+                <div class="status-icon" style="background:#fffaf0; color:#dd6b20;">🎯</div>
+                <div><span style="font-weight: 700;">95%</span><br><span style="font-size:9px; color:#6b7280; text-transform:uppercase;">Model Accuracy</span></div>
+            </div>
+            <div class="status-item">
+                <div class="status-icon" style="background:#fff5f7; color:#d53f8c;">✔</div>
+                <div><span style="font-weight: 700;">K-Means</span><br><span style="font-size:9px; color:#6b7280; text-transform:uppercase;">Clustering</span></div>
+            </div>
+            <div class="status-item">
+                <div class="status-icon" style="background:#faf5ff; color:#805ad5;">🌐</div>
+                <div><span style="font-weight: 700;">KNN</span><br><span style="font-size:9px; color:#6b7280; text-transform:uppercase;">Prediction</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast">
+        <span>✅</span> <span id="toast-msg">Connection Successful!</span>
+    </div>
+
+    <script>
+        const API_BASE = "https://armored-expert-rift.ngrok-free.dev/api";
+        let clusterChart = null;
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        async function refreshDashboard() {
+            const icon = document.getElementById('sync-icon');
+            icon.classList.add('sync-active');
+            console.log("🔄 Refreshing ML Dashboard...");
+            
+            try {
+                // Fetch metrics
+                console.log(`📡 Fetching metrics from: ${API_BASE}/ml-metrics`);
+                const res = await fetch(`${API_BASE}/ml-metrics`);
+                if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
+                const metrics = await res.json();
+                console.log("📊 Metrics received:", metrics);
+                
+                document.getElementById('stat-samples').innerText = metrics.totalSamples;
+                document.getElementById('stat-clusters').innerText = metrics.clustersCreated;
+                document.getElementById('stat-segment').innerText = metrics.predictedSegment;
+                document.getElementById('stat-accuracy').innerText = metrics.modelAccuracy + '%';
+
+                // Fetch cluster data
+                console.log(`📡 Fetching cluster data from: ${API_BASE}/ml-cluster-data`);
+                const clusterRes = await fetch(`${API_BASE}/ml-cluster-data`);
+                if (!clusterRes.ok) throw new Error(`HTTP Error: ${clusterRes.status}`);
+                const data = await clusterRes.json();
+                console.log("🎯 Cluster data received:", data);
+                
+                renderChartsAndTables(data);
+                showToast("Data Refreshed Successfully!");
+            } catch (e) {
+                console.error("❌ Error refreshing data:", e);
+                showToast("Error Refreshing Data! Check console.");
+            } finally {
+                setTimeout(() => icon.classList.remove('sync-active'), 500);
+            }
+        }
+
+        function renderChartsAndTables(data) {
+            console.log("🎨 Rendering Charts and Tables...");
+            try {
+                // Update Legend
+                const legendBody = document.getElementById('chart-legend');
+                if (!data.labels || !data.summary) throw new Error("Missing data for rendering");
+                
+                legendBody.innerHTML = data.labels.map((lbl, i) => `
+                    <li class="legend-item">
+                        <div class="leg-left">
+                            <div class="leg-box" style="background-color: ${getColor(i)}">${i+1}</div>
+                            <span class="leg-name">${lbl}</span>
+                        </div>
+                        <span class="leg-perc">${data.summary[i].percentage}</span>
+                    </li>
+                `).join('');
+
+                // Update Table
+                const summaryBody = document.getElementById('summary-body');
+                summaryBody.innerHTML = data.summary.map(row => `
+                    <tr>
+                        <td><div class="badge" style="background-color: ${getColor(row.id-1)}">${row.id}</div></td>
+                        <td><strong>${row.name}</strong></td>
+                        <td style="color: #6b7280; font-size:12px;">${row.desc}</td>
+                        <td>${row.count}</td>
+                        <td style="color: #38a169; font-weight:700;">${row.percentage}</td>
+                    </tr>
+                `).join('');
+
+                // Reset Chart
+                if (typeof Chart === 'undefined') {
+                    console.error("❌ Chart.js not loaded!");
+                    return;
+                }
+                const ctx = document.getElementById('clusterChart').getContext('2d');
+                if (clusterChart) clusterChart.destroy();
+                clusterChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            data: data.distribution,
+                            backgroundColor: ['#ED8936', '#9F7AEA', '#38B2AC'],
+                            borderWidth: 0,
+                            hoverOffset: 10
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        cutout: '75%'
+                    }
+                });
+            } catch (err) {
+                console.error("❌ Rendering Error:", err);
+            }
+        }
+
+        function getColor(i) {
+            return ['#ED8936', '#9F7AEA', '#38B2AC'][i] || '#cbd5e0';
+        }
+
+        async function predictSegment() {
+            const age = document.getElementById('input-age').value;
+            const gender = document.getElementById('input-gender').value;
+            const city = document.getElementById('input-city').value;
+
+            try {
+                const res = await fetch(`${API_BASE}/ml-predict`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ age, gender, city })
+                });
+                const data = await res.json();
+                
+                document.getElementById('res-segment').innerText = data.predictedSegment;
+                document.getElementById('res-meta').innerText = `For Age: ${age}, Gender: ${gender}, City: ${city}`;
+                showToast("Prediction Completed!");
+            } catch (e) {
+                showToast("Prediction Failed!");
+            }
+        }
+
+        async function testConnection() {
+            try {
+                const res = await fetch(`${API_BASE}/hello`);
+                if (res.ok) showToast("Backend Connection: OK!");
+                else throw new Error();
+            } catch (e) {
+                showToast("Backend Connection: FAILED!");
+            }
+        }
+
+        window.onload = refreshDashboard;
+    </script>
+</body>
+
+</html>

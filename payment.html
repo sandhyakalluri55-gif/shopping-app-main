@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Options</title>
+    <style>
+        body { font-family: Arial; margin: 0; background: #f8fafc; }
+        .header { background: #0f172a; color: white; text-align: center; padding: 15px; }
+        .container { max-width: 500px; margin: 50px auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #0f172a; margin-bottom: 20px; }
+        .payment-option { display: flex; align-items: center; padding: 15px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 15px; cursor: pointer; transition: 0.3s; }
+        .payment-option:hover { background: #f1f5f9; }
+        .payment-option input { margin-right: 15px; transform: scale(1.2); }
+        .payment-option label { font-size: 18px; cursor: pointer; width: 100%; }
+        .btn { display: block; width: 100%; padding: 15px; margin-top: 20px; border: none; background: #22c55e; color: white; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn:hover { background: #16a34a; transform: translateY(-2px); }
+        .back-btn { background: #64748b; margin-top: 10px; }
+        .back-btn:hover { background: #475569; }
+
+        /* SUCCESS POPUP STYLE */
+        .popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(to right, #22c55e, #16a34a);
+            color: white;
+            padding: 30px 50px;
+            border-radius: 12px;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .popup::before {
+            content: "✅ ";
+            font-size: 24px;
+        }
+
+        /* PAYMENT MODAL STYLE */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 450px;
+            width: 90%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            position: relative;
+        }
+        .modal-content h3 { margin-top: 0; color: #0f172a; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; }
+        .form-group { margin-bottom: 15px; text-align: left; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 5px; color: #475569; }
+        .form-group input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        .row { display: flex; gap: 15px; }
+        .row .form-group { flex: 1; }
+        .close-modal { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: #64748b; }
+        .pay-now-btn { background: #3b82f6; width: 100%; margin-top: 10px; }
+        .pay-now-btn:hover { background: #2563eb; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Payment</h1>
+    </div>
+    <div class="container">
+        <h2>Select Payment Method</h2>
+        
+        <div class="payment-option">
+            <input type="radio" name="payment" id="upi" value="UPI" checked>
+            <label for="upi">UPI (GPay, PhonePe)</label>
+        </div>
+        <div class="payment-option">
+            <input type="radio" name="payment" id="card" value="Credit/Debit Card">
+            <label for="card">Credit / Debit Card</label>
+        </div>
+        <div class="payment-option">
+            <input type="radio" name="payment" id="cod" value="Cash on Delivery">
+            <label for="cod">Cash on Delivery (COD)</label>
+        </div>
+
+        <button class="btn" onclick="placeOrder()">Place Order</button>
+        <button class="btn back-btn" onclick="window.location.href='address.html'">Back to Address</button>
+    </div>
+
+    <!-- SUCCESS POPUP -->
+    <div id="popup" class="popup">Order Placed Successfully ✅</div>
+    <!-- PROCESSING POPUP -->
+    <div id="processingPopup" class="popup" style="background: linear-gradient(to right, #3b82f6, #2563eb);">Processing Payment... ⏳</div>
+
+    <!-- PAYMENT MODAL -->
+    <div id="paymentModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closePaymentModal()">&times;</span>
+            <h3 id="modalTitle">Complete Payment</h3>
+            
+            <!-- UPI SECTION -->
+            <div id="upiSection" style="display: none;">
+                <p style="color: #64748b; margin-bottom: 20px;">Enter your UPI ID to continue</p>
+                <div class="form-group">
+                    <label>UPI ID</label>
+                    <input type="text" id="upiId" placeholder="name@upi">
+                </div>
+            </div>
+
+            <!-- CARD SECTION -->
+            <div id="cardSection" style="display: none;">
+                <p style="color: #64748b; margin-bottom: 20px;">Enter your card details</p>
+                <div class="form-group">
+                    <label>Card Holder Name</label>
+                    <input type="text" id="cardName" placeholder="Full Name">
+                </div>
+                <div class="form-group">
+                    <label>Card Number</label>
+                    <input type="text" id="cardNumber" placeholder="1234 5678 1234 5678" maxlength="16">
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Expiry Date</label>
+                        <input type="text" id="cardExpiry" placeholder="MM/YY" maxlength="5">
+                    </div>
+                    <div class="form-group">
+                        <label>CVV</label>
+                        <input type="password" id="cardCvv" placeholder="123" maxlength="3">
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn pay-now-btn" onclick="submitPayment()">Pay Now</button>
+        </div>
+    </div>
+
+
+    <script src="whatsapp_integration.js"></script>
+    <script>
+
+        // Universal Connection Fix
+        // Universal Connection Fix: Use current origin if hosted together, otherwise local fallback
+        const api_base = window.location.origin || "http://127.0.0.1:3000";
+
+        let selectedPaymentMethod = "";
+
+        async function placeOrder() {
+            const user_id = localStorage.getItem("user_id");
+            if (!user_id) {
+                alert("Login required!");
+                window.location.href = "login.html";
+                return;
+            }
+
+            const cartData = JSON.parse(localStorage.getItem('cart')) || [];
+            if (cartData.length === 0) {
+                alert("Cart is empty!");
+                window.location.href = "product.html";
+                return;
+            }
+
+            // [REQUIREMENT 1] Phone Number Validation: EXACTLY 10 digits only
+            const addressData = JSON.parse(localStorage.getItem('address'));
+            if (!addressData || !addressData.phone) {
+                alert("Payment could not be initiated. Please check your details");
+                window.location.href = "address.html";
+                return;
+            }
+
+            const phone = addressData.phone.trim();
+            const phoneRegex = /^\d{10}$/;
+            if (!phoneRegex.test(phone)) {
+                alert("Please enter a valid 10-digit phone number");
+                window.location.href = "address.html";
+                return;
+            }
+
+            // [REQUIREMENT 2] Validate payment method selected
+            const paymentOptions = document.getElementsByName('payment');
+            let selectedOption = null;
+            for (let option of paymentOptions) {
+                if (option.checked) {
+                    selectedOption = option.value;
+                    break;
+                }
+            }
+
+            if (!selectedOption) {
+                alert("Please select a payment method!");
+                return;
+            }
+
+            selectedPaymentMethod = selectedOption;
+            const processingPopup = document.getElementById('processingPopup');
+
+            if (selectedOption === "Cash on Delivery") {
+                // [REQUIREMENT 4] Cash on Delivery Flow
+                processingPopup.innerText = "Confirming your order... ⏳";
+                processingPopup.style.display = 'block';
+
+                // Add small delay (1–2 seconds)
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                
+                await finalizeOrder("offline");
+            } else {
+                // [REQUIREMENT 3] Real Payment-like Flow (Form Based)
+                openPaymentModal(selectedOption);
+            }
+        }
+
+        function openPaymentModal(method) {
+            const modal = document.getElementById('paymentModal');
+            const upiSection = document.getElementById('upiSection');
+            const cardSection = document.getElementById('cardSection');
+            const modalTitle = document.getElementById('modalTitle');
+
+            upiSection.style.display = 'none';
+            cardSection.style.display = 'none';
+            
+            if (method === "UPI") {
+                modalTitle.innerText = "Pay using UPI (PhonePe / GPay)";
+                upiSection.style.display = 'block';
+            } else {
+                modalTitle.innerText = "Pay using Credit / Debit Card";
+                cardSection.style.display = 'block';
+            }
+
+            modal.style.display = 'flex';
+        }
+
+        function closePaymentModal() {
+            document.getElementById('paymentModal').style.display = 'none';
+        }
+
+        async function submitPayment() {
+            // [REQUIREMENT 3 - Step 4] Validate all fields
+            if (selectedPaymentMethod === "UPI") {
+                const upiId = document.getElementById('upiId').value.trim();
+                if (!upiId || !upiId.includes('@')) {
+                    alert("Please enter a valid UPI ID (e.g. name@upi)");
+                    return;
+                }
+            } else {
+                const name = document.getElementById('cardName').value.trim();
+                const card = document.getElementById('cardNumber').value.trim();
+                const expiry = document.getElementById('cardExpiry').value.trim();
+                const cvv = document.getElementById('cardCvv').value.trim();
+
+                if (!name || !card || !expiry || !cvv) {
+                    alert("Please fill all card details!");
+                    return;
+                }
+                if (card.length !== 16 || isNaN(card)) {
+                    alert("Card number must be exactly 16 digits!");
+                    return;
+                }
+                if (cvv.length !== 3 || isNaN(cvv)) {
+                    alert("CVV must be exactly 3 digits!");
+                    return;
+                }
+                if (!/^\d{2}\/\d{2}$/.test(expiry)) {
+                    alert("Expiry date must be in MM/YY format!");
+                    return;
+                }
+            }
+
+            closePaymentModal();
+            const processingPopup = document.getElementById('processingPopup');
+            
+            // [REQUIREMENT 3 - Step 5 & 6] Processing Payment with 2-3s delay
+            processingPopup.innerText = "Processing Payment... ⏳";
+            processingPopup.style.display = 'block';
+            await new Promise(resolve => setTimeout(resolve, 2500));
+
+            // [REQUIREMENT 3 - Step 7] Payment Successful
+            processingPopup.innerText = "Payment Successful ✅";
+            await new Promise(resolve => setTimeout(resolve, 1000));
+
+            await finalizeOrder("online");
+        }
+
+        async function finalizeOrder(mode) {
+            const user_id = localStorage.getItem("user_id");
+            const addressData = JSON.parse(localStorage.getItem('address'));
+            const user_name = addressData.name || "Customer";
+            const cartData = JSON.parse(localStorage.getItem('cart')) || [];
+            
+            const processingPopup = document.getElementById('processingPopup');
+            const successPopup = document.getElementById('popup');
+
+            const orderPromises = cartData.map(product => {
+                return fetch(`${api_base}/api/buy`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        user_id: user_id,
+                        user_name: user_name,
+                        product_name: product.name,
+                        product_image: product.image,
+                        price: product.price,
+                        status: "Pending",
+                        mode: mode,
+                        phone: addressData.phone  // Include phone for WhatsApp
+                    })
+                }).then(res => res.json());
+            });
+
+            try {
+                const results = await Promise.all(orderPromises);
+                if (results.every(res => res.success)) {
+                    // --- ADVANCED NOTIFICATIONS ---
+                    try {
+                        const firstOrderId = results[0].order_id || "N/A";
+                        
+                        // 1. Send WhatsApp Confirmation
+                        sendWhatsAppOrder(firstOrderId, addressData.phone);
+                        
+                        // 2. Make Voice Call Confirmation
+                        makeOrderVoiceCall(addressData.phone, user_name);
+                        
+                    } catch (waErr) {
+                        console.error("Notification trigger error:", waErr);
+                    }
+                    // -----------------------------
+
+                    processingPopup.style.display = 'none';
+                    successPopup.style.display = 'block';
+                    localStorage.removeItem('cart');
+                    
+                    setTimeout(() => { window.location.href = "order.html"; }, 2500);
+                } else {
+                    // [REQUIREMENT 3 - Step 8] Payment Failed
+                    processingPopup.style.display = 'none';
+                    alert("Payment Failed. Please try again");
+                }
+            } catch (err) {
+                processingPopup.style.display = 'none';
+                alert("Payment Failed. Please try again");
+            }
+        }
+    </script>
+</body>
+</html>

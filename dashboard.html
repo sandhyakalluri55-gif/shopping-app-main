@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard - Sales Analytics</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      margin: 0;
+      background: #f0f2f5;
+    }
+
+    .header {
+      background: #0f172a;
+      color: white;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .header h1 {
+      margin: 0;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      padding: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+
+    .btn-back {
+      background: #0f172a;
+      color: white;
+    }
+
+    .btn-back:hover {
+      background: #1e293b;
+    }
+
+    .btn-orders {
+      background: #3b82f6;
+      color: white;
+    }
+
+    .btn-orders:hover {
+      background: #2563eb;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      padding: 20px;
+      max-width: 1200px;
+      margin: 0 auto 30px;
+    }
+
+    .stat-box {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .stat-number {
+      font-size: 32px;
+      font-weight: bold;
+      color: #3b82f6;
+    }
+
+    .stat-label {
+      color: #666;
+      margin-top: 5px;
+      font-size: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 20px;
+      padding: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .card h3 {
+      margin-top: 0;
+      color: #0f172a;
+    }
+
+    canvas {
+      max-height: 300px;
+    }
+
+    .insights {
+      padding: 20px;
+      max-width: 1200px;
+      margin: 30px auto;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .insights h3 {
+      color: #0f172a;
+      margin-top: 0;
+    }
+
+    .insight-item {
+      padding: 10px 0;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    .insight-item:last-child {
+      border-bottom: none;
+    }
+
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="header">
+    <h1>📊 Sales Dashboard</h1>
+    <p>Real-time Analytics & Insights</p>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-back" onclick="goBack()">⬅ Back</button>
+    <button class="btn btn-orders" onclick="viewOrders()">📦 My Orders</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat-box">
+      <div class="stat-number" id="totalOrders">0</div>
+      <div class="stat-label">Total Orders</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-number" id="totalRevenue">₹0</div>
+      <div class="stat-label">Total Revenue</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-number" id="pendingOrders">0</div>
+      <div class="stat-label">Pending Orders</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-number" id="deliveredOrders">0</div>
+      <div class="stat-label">Delivered Today</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>📊 Product Sales</h3>
+      <canvas id="productChart"></canvas>
+    </div>
+
+    <div class="card">
+      <h3>💰 Revenue Distribution</h3>
+      <canvas id="revenueChart"></canvas>
+    </div>
+
+    <div class="card">
+      <h3>📈 Sales Trend</h3>
+      <canvas id="trendChart"></canvas>
+    </div>
+
+    <div class="card">
+      <h3>🎯 Order Status</h3>
+      <canvas id="statusChart"></canvas>
+    </div>
+  </div>
+
+  <div class="insights">
+    <h3>📌 Key Insights</h3>
+    <div id="insightText">Loading insights...</div>
+  </div>
+
+  <script>
+    // Universal Connection Fix
+    const api_base = "https://armored-expert-rift.ngrok-free.dev";
+
+    let productChart, revenueChart, trendChart, statusChart;
+
+    function goBack() {
+      window.location.href = "menu.html";
+    }
+
+    function viewOrders() {
+      window.location.href = "order.html";
+    }
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch(`${api_base}/api/dashboard-metrics`);
+        const data = await res.json();
+
+        console.log("Dashboard Data:", data);
+
+        // Update statistics
+        document.getElementById("totalOrders").textContent = data.totalOrders;
+        document.getElementById("totalRevenue").textContent = `₹${data.totalRevenue.toLocaleString()}`;
+        document.getElementById("pendingOrders").textContent = data.pendingOrders;
+        document.getElementById("deliveredOrders").textContent = data.deliveredOrders;
+
+        // Destroy old charts
+        if (productChart) productChart.destroy();
+        if (revenueChart) revenueChart.destroy();
+        if (trendChart) trendChart.destroy();
+        if (statusChart) statusChart.destroy();
+
+        // 1. Product Sales Chart
+        productChart = new Chart(document.getElementById("productChart"), {
+          type: "bar",
+          data: {
+            labels: data.productNames.length > 0 ? data.productNames : ["No Data"],
+            datasets: [{
+              label: "Orders",
+              data: data.productCounts.length > 0 ? data.productCounts : [0],
+              backgroundColor: [
+                "#facc15",  // Pending → Yellow
+                "#22c55e",  // Delivered → Green
+                "#ef4444"   // Cancelled → Red
+              ],
+              borderColor: [
+                "#eab308",
+                "#16a34a",
+                "#dc2626"
+              ],
+
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+              legend: { display: false }
+            }
+          }
+        });
+
+        // 2. Revenue Distribution Pie
+        const colors = ["#4F46E5", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#06B6D4"];
+        revenueChart = new Chart(document.getElementById("revenueChart"), {
+          type: "doughnut",
+          data: {
+            labels: data.productNames.length > 0 ? data.productNames : ["No Data"],
+            datasets: [{
+              data: data.productCounts.length > 0 ? data.productCounts : [0],
+              backgroundColor: colors.slice(0, (data.productNames?.length || 0) + 1)
+            }]
+          },
+          options: {
+            responsive: true
+          }
+        });
+
+        // 3. Sales Trend Line Chart
+        const dates = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          dates.push(d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }));
+        }
+
+        trendChart = new Chart(document.getElementById("trendChart"), {
+          type: "line",
+          data: {
+            labels: dates,
+            datasets: [{
+              label: "Daily Orders",
+              data: [5, 8, 12, 15, 18, 22, data.totalOrders],
+              borderColor: "#10B981",
+              backgroundColor: "rgba(16, 185, 129, 0.1)",
+              fill: true,
+              tension: 0.4,
+              pointRadius: 6,
+              pointBackgroundColor: "#10B981"
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: { display: true, position: 'top' }
+            }
+          }
+        });
+
+        // 4. Order Status Chart
+        const statuses = ['Pending', 'Delivered', 'Cancelled'];
+        const statusCounts = [data.pendingOrders, data.deliveredOrders, data.totalOrders - data.pendingOrders - data.deliveredOrders];
+
+        statusChart = new Chart(document.getElementById("statusChart"), {
+          type: "bar",
+          data: {
+            labels: statuses,
+            datasets: [{
+              label: "Orders",
+              data: statusCounts,
+              backgroundColor: ["#FEF3C7", "#D1FAE5", "#FEE2E2"],
+              borderColor: ["#F59E0B", "#10B981", "#EF4444"],
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            scales: {
+              y: {
+                beginAtZero: true
+              }
+            }
+          }
+        });
+
+        // Update Insights
+        const avgOrderValue = data.totalOrders > 0 ? (data.totalRevenue / data.totalOrders).toFixed(2) : 0;
+        const topProduct = data.productNames[0] || "N/A";
+
+        document.getElementById("insightText").innerHTML = `
+  <div class="insight-item">
+    <strong>💡 Top Selling Product:</strong> ${topProduct} → So, increase stock and promote this product using ads
+  </div>
+
+  <div class="insight-item">
+    <strong>💰 Average Order Value:</strong> ₹${avgOrderValue} → To improve this, introduce combo offers and discounts
+  </div>
+
+  <div class="insight-item">
+    <strong>📦 Order Fulfillment Rate:</strong> ${((data.deliveredOrders / data.totalOrders * 100) || 0).toFixed(1)}% 
+    → So, improve delivery speed to increase customer satisfaction
+  </div>
+
+  <div class="insight-item">
+    <strong>⏳ Pending Orders:</strong> ${data.pendingOrders} orders 
+    → So, process pending orders faster to avoid delays
+  </div>
+`;
+
+      } catch (error) {
+        console.error("Error loading dashboard:", error);
+        document.getElementById("insightText").innerHTML = "<p style='color: red;'>Error loading data. Please try again later.</p>";
+      }
+    }
+
+    // Load on page load and refresh every 10 seconds
+    window.addEventListener('load', loadDashboard);
+    setInterval(loadDashboard, 10000);
+  </script>
+
+</body>
+
+</html>

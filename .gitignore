@@ -1,0 +1,8 @@
+node_modules/
+.env
+whatsapp.env
+*.log
+.DS_Store
+dist/
+build/
+.history/
